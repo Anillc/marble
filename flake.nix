@@ -9,7 +9,13 @@
   }: flake-parts.lib.mkFlake { inherit inputs; } {
     systems = [ "x86_64-linux" ];
     perSystem = { self', pkgs, ... }: {
-      packages.default = self.robotnixConfigurations.default.otaDir;
+      # robotnix no longer signs builds inside the sandbox; run its release
+      # script to produce the signed OTA directory used by the updater.
+      packages.default = pkgs.runCommand "marble-otaDir" { } ''
+        mkdir -p $out
+        cd $out
+        ${self.robotnixConfigurations.default.releaseScript} ${./keys}
+      '';
       checks.default = self'.packages.default;
       devShells.default = pkgs.mkShell {
         buildInputs = with pkgs; [];
@@ -23,12 +29,9 @@
       ccache.enable = true;
       # generate with "date +%s"
       buildDateTime = nixpkgs.lib.toIntBase10 (builtins.readFile ./build);
-      signing = {
-        enable = true;
-        # Only used to suppress warnings for test keys
-        keyStorePath = "${./keys}";
-        buildTimeKeyStorePath = "${./keys}";
-      };
+      # Keep the signature scheme used by already-flashed devices; this config
+      # predates robotnix's stateVersion option.
+      stateVersion = "1";
 
       apps.updater = {
         enable = true;
