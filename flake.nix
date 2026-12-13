@@ -26,7 +26,10 @@
       flavor = "lineageos";
       device = "marble";
       flavorVersion = "23.0";
-      ccache.enable = true;
+      # robotnix's ccache support requires /var/cache/ccache to be present on
+      # the builder and allowlisted via `extra-sandbox-paths`; the nixbot host
+      # has neither, so the android build fails its fail-fast check.
+      ccache.enable = false;
       # generate with "date +%s"
       buildDateTime = nixpkgs.lib.toIntBase10 (builtins.readFile ./build);
       # Keep the signature scheme used by already-flashed devices; this config
