@@ -86,6 +86,10 @@
       source.dirs."kernel/xiaomi/sm8450".postPatch = ''
         # kernelsu
         cp -r --no-preserve=mode ${kernelsu}/kernel drivers/kernelsu
+        # kernel/include/uapi is a symlink to the repo-level uapi/; only kernel/
+        # is copied here, so materialise the headers instead.
+        rm drivers/kernelsu/include/uapi
+        cp -r --no-preserve=mode ${kernelsu}/uapi drivers/kernelsu/include/uapi
         # update version after updating KernelSU (30000 + rev-list --count)
         sed -i 's/KSU_VERSION=16/KSU_VERSION=32767/' drivers/kernelsu/Kbuild
         echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
