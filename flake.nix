@@ -13,8 +13,14 @@
       # script to produce the signed OTA directory used by the updater.
       packages.default = pkgs.runCommand "marble-otaDir" { } ''
         mkdir -p $out
+        # AOSP 16 writes marble-<version>-factory-<hash>.zip, while robotnix's
+        # release script still moves marble-factory-<version>.zip.
+        cp ${self.robotnixConfigurations.default.releaseScript} $TMPDIR/release.sh
+        chmod u+w $TMPDIR/release.sh
+        substituteInPlace $TMPDIR/release.sh \
+          --replace 'mv $PRODUCT-factory-$VERSION.zip' 'mv $PRODUCT-$VERSION-factory-*.zip'
         cd $out
-        ${self.robotnixConfigurations.default.releaseScript} ${./keys}
+        $TMPDIR/release.sh ${./keys}
       '';
       checks.default = self'.packages.default;
       devShells.default = pkgs.mkShell {
@@ -22,7 +28,7 @@
         nativeBuildInputs = with pkgs; [];
       };
     };
-    flake.robotnixConfigurations.default = robotnix.lib.robotnixSystem ({ pkgs, ... }: {
+    flake.robotnixConfigurations.default = robotnix.lib.robotnixSystem ({ pkgs, config, ... }: {
       flavor = "lineageos";
       device = "marble";
       flavorVersion = "23.0";
@@ -35,6 +41,27 @@
       # Keep the signature scheme used by already-flashed devices; this config
       # predates robotnix's stateVersion option.
       stateVersion = "1";
+
+      # robotnix >= 08685332 dropped the per-app APEX payload mappings that
+      # stateVersion < "3" used. Restore them so already-flashed devices keep
+      # the same APK signing keys; APKs that never had a key of their own get
+      # the release key, matching robotnix's stateVersion "3" mapping.
+      signing.keyMappings = {
+        "packages/modules/Wifi/OsuLogin/certs/com.android.hotspot2.osulogin" = "com.android.hotspot2.osulogin";
+        "packages/modules/Wifi/service/ServiceWifiResources/resources-certs/com.android.wifi.resources" = "com.android.wifi.resources";
+        "packages/modules/Connectivity/service/ServiceConnectivityResources/resources-certs/com.android.connectivity.resources" = "com.android.connectivity.resources";
+        "packages/modules/AdServices/adservices/apk/com.android.adservices.api" = "com.android.adservices.api";
+        "packages/modules/Permission/SafetyCenter/Resources/com.android.safetycenter.resources" = "com.android.safetycenter.resources";
+        "packages/modules/Uwb/service/ServiceUwbResources/resources-certs/com.android.uwb.resources" = "com.android.uwb.resources";
+        "packages/modules/Wifi/WifiDialog/certs/com.android.wifi.dialog" = "com.android.wifi.dialog";
+      };
+      signing.extraApks = {
+        "com.android.appsearch.apk.apk" = "${config.device}/releasekey";
+        "HalfSheetUX.apk" = "com.android.nearby.halfsheet";
+        "HealthConnectBackupRestore.apk" = "${config.device}/releasekey";
+        "HealthConnectController.apk" = "${config.device}/releasekey";
+        "FederatedCompute.apk" = "${config.device}/releasekey";
+      };
 
       apps.updater = {
         enable = true;
