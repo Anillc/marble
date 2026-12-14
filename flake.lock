@@ -96,16 +96,16 @@
     "kernelsu": {
       "flake": false,
       "locked": {
-        "lastModified": 1770214754,
-        "narHash": "sha256-kN6GI7xWA53uHluB5QQUlX7PS4u5ICCZyRK2AbPIFKM=",
+        "lastModified": 1797065137,
+        "narHash": "sha256-TFUZEBro2YwWutM1nbEO2Grj5Tg/Hg2qkjqfRfCYhPw=",
         "owner": "tiann",
         "repo": "KernelSU",
-        "rev": "92aff05fba3b0f2d031fdaac83cd9aecdfeac7f6",
+        "rev": "fdd2012b811825045f757d6dc502707558f140f7",
         "type": "github"
       },
       "original": {
         "owner": "tiann",
-        "ref": "v3.1.0",
+        "ref": "v3.3.2",
         "repo": "KernelSU",
         "type": "github"
       }
