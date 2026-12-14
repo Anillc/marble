@@ -1,7 +1,7 @@
 {
   inputs.robotnix.url = "github:nix-community/robotnix";
   inputs.kernelsu = {
-    url = "github:tiann/KernelSU/v3.1.0";
+    url = "github:tiann/KernelSU/v3.3.2";
     flake = false;
   };
   outputs = inputs@{
@@ -32,10 +32,8 @@
       flavor = "lineageos";
       device = "marble";
       flavorVersion = "23.0";
-      # robotnix's ccache support requires /var/cache/ccache to be present on
-      # the builder and allowlisted via `extra-sandbox-paths`; the nixbot host
-      # has neither, so the android build fails its fail-fast check.
-      ccache.enable = false;
+      # /var/cache/ccache is provided and allowlisted on the builder host.
+      ccache.enable = true;
       # generate with "date +%s"
       buildDateTime = nixpkgs.lib.toIntBase10 (builtins.readFile ./build);
       # Keep the signature scheme used by already-flashed devices; this config
@@ -88,8 +86,8 @@
       source.dirs."kernel/xiaomi/sm8450".postPatch = ''
         # kernelsu
         cp -r --no-preserve=mode ${kernelsu}/kernel drivers/kernelsu
-        # update version after updating KernelSU
-        sed -i 's/KSU_VERSION=16/KSU_VERSION=32302/' drivers/kernelsu/Kbuild
+        # update version after updating KernelSU (30000 + rev-list --count)
+        sed -i 's/KSU_VERSION=16/KSU_VERSION=32767/' drivers/kernelsu/Kbuild
         echo "obj-\$(CONFIG_KSU) += kernelsu/" >> drivers/Makefile
         sed -i '/endmenu/isource "drivers/kernelsu/Kconfig"' drivers/Kconfig
         echo "CONFIG_KSU=y" >> arch/arm64/configs/vendor/marble_GKI.config
